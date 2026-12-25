@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>水印相机</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📷</text></svg>">
+</head>
+<body>
+<div class="secure-banner" id="secureBanner" style="display:none">
+  <span>📷 摄像头需要在 HTTPS 安全环境下使用：请访问 <a id="secureLink" href="https://localhost:10002">https://localhost:10002</a>（首次访问点"高级 → 继续前往"信任证书即可）</span>
+</div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-icon">📷</span>
+      <span class="brand-name">水印相机</span>
+      <span class="brand-ver" id="verLabel"></span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="shoot">拍摄</button>
+      <button class="tab" data-tab="album">相册</button>
+      <button class="tab" data-tab="verify">验真</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 拍摄页 ============ -->
+  <section class="page" id="page-shoot">
+    <div class="shoot-layout">
+      <div class="capture-panel card">
+        <div class="capture-stage">
+          <!-- 相机预览 -->
+          <video id="cameraVideo" autoplay playsinline muted style="display:none"></video>
+          <!-- 相机水印实时叠加层 -->
+          <canvas id="wmOverlay" style="display:none"></canvas>
+          <!-- 预览区 -->
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📸</div>
+            <p>打开相机拍摄照片</p>
+            <p class="empty-sub">水印将实时叠加在预览区，所见即所得</p>
+          </div>
+          <img id="previewImg" alt="预览" style="display:none">
+        </div>
+        <div class="capture-actions">
+          <button class="btn btn-primary" id="btnStartCamera">🎥 打开相机</button>
+          <button class="btn" id="btnCapture" style="display:none">📷 拍照</button>
+          <a class="btn" id="btnDownloadInline" download style="display:none">⬇️ 下载原图</a>
+          <button class="btn" id="btnToggleSettings">⚙️ 水印设置</button>
+        </div>
+        <p class="privacy-tip" id="privacyTip">🔒 照片仅在浏览器本地处理与保存（IndexedDB），不上传服务器；仅元数据与签名用于服务端验真。</p>
+        <div class="gps-hint" id="gpsHint" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="card settings-panel" id="settingsPanel" style="display:none">
+      <h3 class="panel-title">⚙️ 水印设置</h3>
+
+        <div class="set-group">
+          <label class="switch-row"><span>显示日期时间</span><input type="checkbox" id="optTime" checked><i class="switch"></i></label>
+          <label class="switch-row"><span>显示 GPS 经纬度</span><input type="checkbox" id="optGps" checked><i class="switch"></i></label>
+          <label class="switch-row"><span>显示地址名称（地图接口解析）</span><input type="checkbox" id="optAddr"><i class="switch"></i></label>
+          <label class="switch-row"><span>显示天气（地图接口查询）</span><input type="checkbox" id="optWeather"><i class="switch"></i></label>
+          <label class="switch-row"><span>半透明背景条</span><input type="checkbox" id="optBar" checked><i class="switch"></i></label>
+        </div>
+
+        <div class="set-group">
+          <label class="field-label">经纬度（仅由定位获取，不可手动修改）</label>
+          <div class="loc-row">
+            <input type="text" id="inpLat" class="input loc-input" placeholder="纬度 —" readonly>
+            <input type="text" id="inpLng" class="input loc-input" placeholder="经度 —" readonly>
+          </div>
+          <button class="btn btn-mini" id="btnLocate">📍 获取当前位置</button>
+          <div class="loc-status" id="locStatus"></div>
+          <div class="weather-chip" id="weatherChip" style="display:none"></div>
+          <div class="svc-hint" id="svcHint"></div>
+        </div>
+
+        <div class="set-group">
+          <label class="field-label">自定义水印文字（支持多行，每行一段）</label>
+          <textarea id="inpCustom" class="input textarea" rows="2" placeholder="例如：&#10;工程验收 · 2026&#10;施工单位：XX 建设集团"></textarea>
+        </div>
+
+        <div class="set-group">
+          <label class="field-label">水印位置</label>
+          <div class="pos-grid">
+            <button class="pos-btn" data-pos="left-top">↖ 左上</button>
+            <button class="pos-btn" data-pos="right-top">↗ 右上</button>
+            <button class="pos-btn active" data-pos="left-bottom">↙ 左下</button>
+            <button class="pos-btn" data-pos="right-bottom">↘ 右下</button>
+          </div>
+        </div>
+
+        <div class="set-group">
+          <label class="field-label">字号 <span id="fontScaleVal">25%</span></label>
+          <input type="range" id="inpFont" min="10" max="100" value="25" step="2">
+        </div>
+
+        <div class="set-group">
+          <label class="field-label">文字颜色</label>
+          <div class="color-row" id="colorRow">
+            <button class="color-dot active" style="background:#FFFFFF" data-color="#FFFFFF" title="白色"></button>
+            <button class="color-dot" style="background:#FFD700" data-color="#FFD700" title="金色"></button>
+            <button class="color-dot" style="background:#FF4500" data-color="#FF4500" title="橙色"></button>
+            <button class="color-dot" style="background:#00FA9A" data-color="#00FA9A" title="绿色"></button>
+            <button class="color-dot" style="background:#00BFFF" data-color="#00BFFF" title="蓝色"></button>
+            <button class="color-dot" style="background:#FF69B4" data-color="#FF69B4" title="粉色"></button>
+          </div>
+        </div>
+
+        <div class="gen-status" id="genStatus"></div>
+    </div>
+  </section>
+
+  <!-- ============ 相册页 ============ -->
+  <section class="page" id="page-album" style="display:none">
+    <div class="card">
+      <div class="album-head">
+        <h3 class="panel-title">📂 相册 <span class="album-total" id="albumTotal"></span></h3>
+        <div class="album-tools">
+          <button class="btn btn-mini" id="btnBatch">☑️ 批量操作</button>
+          <button class="btn btn-mini btn-danger" id="btnBatchCancel" style="display:none">取消</button>
+          <button class="btn btn-mini" id="btnSelectAll" style="display:none">全选</button>
+          <button class="btn btn-mini btn-danger" id="btnDeleteSel" style="display:none">🗑️ 删除选中 (<span id="selCount">0</span>)</button>
+          <button class="btn btn-mini" id="btnDownloadZip" style="display:none">📦 打包下载 (<span id="zipCount">0</span>)</button>
+        </div>
+      </div>
+      <div class="grid" id="albumGrid">
+        <div class="grid-empty">加载中…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 验真页 ============ -->
+  <section class="page" id="page-verify" style="display:none">
+    <div class="card verify-panel">
+      <h3 class="panel-title">🔍 服务端验真</h3>
+      <p class="verify-desc">图片在本机解析：前端提取隐写信息（含防伪签名），只将元数据发送至服务端比对登记记录，图片本体不上传。</p>
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">🕵️</div>
+        <p>点击选择或拖拽图片到此处</p>
+        <p class="empty-sub">支持 PNG / JPG，建议使用本工具导出的 PNG 原图</p>
+        <input type="file" id="verifyInput" accept="image/*" hidden>
+      </div>
+      <div class="verify-preview" id="verifyPreview" style="display:none">
+        <img id="verifyImg" alt="待验证图片">
+      </div>
+    </div>
+
+    <div class="card result-card" id="verifyResult" style="display:none"></div>
+  </section>
+</main>
+
+<!-- 相册详情弹窗 -->
+<div class="modal-mask" id="detailModal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>照片详情</h3>
+      <button class="modal-close" id="btnCloseModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="detailImg" alt="照片">
+      <div class="meta-table" id="detailMeta"></div>
+    </div>
+    <div class="modal-foot">
+      <a class="btn btn-primary" id="detailDownload" download>⬇️ 下载原图</a>
+      <button class="btn btn-danger" id="btnDelete">🗑️ 删除</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  // 地图服务配置：enabled 控制是否启用，key/ak 填自己申请的密钥
+  // 高德：https://console.amap.com 申请「Web服务」类型 Key
+  // 百度：https://lbsyun.baidu.com/apiconsole 申请「服务端」类型 AK
+  "maps": {
+    // provider: 首选服务商 amap（高德）或 baidu（百度）；首选不可用时自动切换到另一个已启用的
+    "provider": "amap",
+    "amap": {
+      "enabled": false,
+      "key": "",
+      "secret": ""
+    },
+    "baidu": {
+      "enabled": false,
+      "ak": "",
+      "sk": ""
+    }
+  },
+  // 天气功能（基于地图服务商的天气接口，需对应服务商已启用）
+  "weather": {
+    "enabled": true,
+    "provider": "auto"
+  },
+  // 相册照片存哪里：
+  //   client —— 只存在浏览器本地（IndexedDB），服务端不保存照片本体，只登记元数据用于验真
+  //   server —— 照片上传到服务端保存（assets/photos），多设备可共用相册
+  "storage": {
+    "mode": "client"
+  }
+}

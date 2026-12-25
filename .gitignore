@@ -1,0 +1,28 @@
+# 本地配置（含第三方地图/天气服务密钥，切勿提交）
+config.json
+
+# 运行时生成的数据：数据库、防伪密钥、TLS 证书
+data/
+
+# 服务端相册模式的照片与缩略图
+assets/
+
+# 编译产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+watermarkcam
+
+# 测试数据与日志
+test_*.jpg
+test_*.png
+*.log
+screenshots/
+
+# 本地开发环境文件
+.pwcfg.json
+.playwright-cli/
+.workbuddy/
+.DS_Store
